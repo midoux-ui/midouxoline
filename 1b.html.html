@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>متجر MIDOUX - شبيه جوميا</title>
+  <style>
+    body {font-family: Tahoma, Arial, sans-serif; margin:0; padding:0; background:#f9f9f9;}
+    header {background:linear-gradient(90deg,#ff6600,#ff9900); color:#fff; padding:16px; text-align:center;}
+    .container {max-width:1200px; margin:auto; padding:16px;}
+    .products {display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px;}
+    .card {background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.1); transition:transform .2s;}
+    .card:hover {transform:scale(1.03);}
+    .thumb {position:relative; height:160px; background:#f2f2f2; display:flex; align-items:center; justify-content:center;}
+    .thumb img {max-height:100%; max-width:100%;}
+    .badge {position:absolute; top:8px; left:8px; background:red; color:#fff; padding:4px 8px; font-size:12px; border-radius:6px;}
+    .content {padding:12px;}
+    .title {font-size:16px; font-weight:bold; margin-bottom:8px;}
+    .price {margin-bottom:8px;}
+    .price .now {font-size:18px; font-weight:bold; color:#e60000;}
+    .price .old {text-decoration:line-through; color:#777; font-size:14px; margin-right:6px;}
+    .rating {font-size:14px; color:#ff9900; margin-bottom:8px;}
+    .actions {display:flex; gap:8px; flex-direction:column;}
+    .btn {flex:1; padding:8px; border:none; border-radius:8px; cursor:pointer; font-size:14px;}
+    .btn.primary {background:#ff6600; color:#fff;}
+    .btn.ghost {background:#eee; color:#333;}
+    .quantity-selector {display:flex; align-items:center; gap:4px; margin-top:6px;}
+    .quantity-selector button {padding:4px 8px; font-size:14px; border-radius:6px; border:1px solid #ccc; background:#fff; cursor:pointer;}
+    .quantity-selector span {min-width:24px; text-align:center; display:inline-block;}
+    footer {background:#333; color:#fff; padding:24px; margin-top:32px;}
+    footer h4 {margin-top:0;}
+    .credits {text-align:center; margin-top:16px; font-size:14px; color:#aaa;}
+    .modal {display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; overflow:auto; background-color:rgba(0,0,0,0.5);}
+    .modal-content {background:#fff; margin:10% auto; padding:20px; border-radius:12px; max-width:500px; position:relative;}
+    .close {position:absolute; top:10px; left:10px; color:#333; font-size:24px; font-weight:bold; cursor:pointer;}
+    .modal img {width:100%; margin-bottom:12px; border-radius:8px;}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="text-align:center;">
+      <img src="https://i.imgur.com/YourLogo.png" alt="MIDOUX" style="height:60px; margin-bottom:8px;">
+      <p>Shoppez facilement et en toute sécurité avec MIDOUX, des produits de haute qualité et une livraison rapide dans tout le Maroc.</p>
+    </div>
+  </header>  
+
+  <div class="container">
+    <main>
+      <div id="products" class="products"></div>
+    </main>
+  </div>  
+
+  <div id="productModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal()">&times;</span>
+      <img id="modalImg" src="" alt="Product Image"/>
+      <h2 id="modalTitle"></h2>
+      <p id="modalPrice"></p>
+      <p id="modalRating"></p>
+      <p id="modalStock"></p>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+      <div>
+        <h4>MIDOUX</h4>
+        <p>Shoppez facilement et en toute sécurité avec MIDOUX, des produits de haute qualité et une livraison rapide dans tout le Maroc.</p>
+      </div>
+      <div>
+        <h4>Support</h4>
+        <p>WhatsApp: 06 00 00 00 00<br/>Email: support@midoux.ma</p>
+      </div>
+      <div>
+        <h4>Paiement</h4>
+        <p>✅ Paiement à la livraison<br/>✅ Paiement avant la livraison (virement bancaire CIH / Barid Bank)</p>
+      </div>
+    </div>
+    <div class="credits">© <span id="year"></span> MIDOUX. Tous droits réservés.</div>
+  </footer>  
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    const productsData = [
+      {id:1, title:'هاتف 4GB RAM', price:600, oldPrice:null, stock:true, rating:4.5, reviews:50, discount:false, img:'https://i.imgur.com/cY1G7mr.png'},
+      {id:2, title:'لوحة تشكيلة', price:50, oldPrice:null, stock:true, rating:4.2, reviews:20, discount:false, img:'https://i.imgur.com/8pXo7mP.png'}
+    ];
+
+    const productsEl = document.getElementById('products');
+
+    const quantities = {};
+    productsData.forEach(p => quantities[p.id] = 1);
+
+    function productCard(p){
+      return `
+        <article class="card" id="product-${p.id}">
+          <div class="thumb">
+            <img src="${p.img}" alt="${p.title}" loading="lazy"/>
+          </div>
+          <div class="content">
+            <div class="title">${p.title}</div>
+            <div class="price"><span class="now">${p.price} درهم</span></div>
+            <div class="rating">★ ${p.rating} <span>(${p.reviews})</span></div>
+            <div class="quantity-selector">
+              <button onclick="changeQuantity(${p.id}, -1)">-</button>
+              <span id="qty-${p.id}">1</span>
+              <button onclick="changeQuantity(${p.id}, 1)">+</button>
+            </div>
+            <div class="actions">
+              <button class="btn primary" onclick="orderOnWhatsApp(${p.id})">شراء</button>
+              <button class="btn ghost" onclick="viewDetails(${p.id})">تفاصيل</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderProducts(){
+      productsEl.innerHTML = productsData.map(productCard).join('');
+    }
+
+    function changeQuantity(id, delta){
+      quantities[id] = Math.max(1, quantities[id] + delta);
+      document.getElementById(`qty-${id}`).textContent = quantities[id];
+    }
+
+    function orderOnWhatsApp(id){
+      const product = productsData.find(p => p.id === id);
+      const qty = quantities[id];
+      const phone = '+212709439401';
+      const message = encodeURIComponent(`أريد أن أطلب '${product.title}' - عدد ${qty}`);
+      const url = `https://wa.me/${phone}?text=${message}`;
+      window.open(url, '_blank');
+    }
+
+    const modal = document.getElementById('productModal');
+    const modalImg = document.getElementById('modalImg');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalPrice = document.getElementById('modalPrice');
+    const modalRating = document.getElementById('modalRating');
+    const modalStock = document.getElementById('modalStock');
+
+    function viewDetails(id){
+      const product = productsData.find(p => p.id === id);
+      modalImg.src = product.img;
+      modalTitle.textContent = product.title;
+      modalPrice.textContent = `السعر: ${product.price} درهم`;
+      modalRating.textContent = `التقييم: ★ ${product.rating} (${product.reviews} تقييم)`;
+      modalStock.textContent = product.stock ? 'متوفر' : 'غير متوفر';
+      modal.style.display = 'block';
+    }
+
+    function closeModal(){
+      modal.style.display = 'none';
+    }
+
+    window.onclick = function(event){
+      if(event.target == modal){
+        closeModal();
+      }
+    }
+
+    renderProducts();
+  </script>
+</body>
+</html>
